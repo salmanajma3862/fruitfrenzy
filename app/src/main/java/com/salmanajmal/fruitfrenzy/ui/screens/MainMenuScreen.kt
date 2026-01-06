@@ -2,17 +2,21 @@ package com.salmanajmal.fruitfrenzy.ui.screens
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -28,7 +32,7 @@ fun MainMenuScreen(
 ) {
     // Animated falling fruits for background decoration
     val fallingFruits = remember {
-        listOf("🍎", "🍌", "🍊", "🍇", "🍓", "🍉").map { emoji ->
+        listOf("🍎", "🍌", "🍊", "🍇", "🍓", "🍉", "🥝", "🍑").map { emoji ->
             Triple(emoji, Random.nextFloat(), Random.nextFloat() * 3 + 2)
         }
     }
@@ -44,12 +48,35 @@ fun MainMenuScreen(
         label = "scale"
     )
     
+    // Animated gradient for title
+    val gradientOffset by rememberInfiniteTransition(label = "gradient").animateFloat(
+        initialValue = 0f,
+        targetValue = 1000f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "gradientOffset"
+    )
+    
+    // Sparkle animation for decorative effect
+    val sparkleAlpha by rememberInfiniteTransition(label = "sparkle").animateFloat(
+        initialValue = 0.3f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(800, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "sparkleAlpha"
+    )
+    
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
+                        Color(0xFF1B5E20),
                         Color(0xFF2E7D32),
                         Color(0xFF4CAF50),
                         Color(0xFF81C784)
@@ -58,14 +85,14 @@ fun MainMenuScreen(
             ),
         contentAlignment = Alignment.Center
     ) {
-        // Animated background fruits
+        // Animated background fruits (larger and more varied)
         fallingFruits.forEachIndexed { index, (emoji, xPos, speed) ->
             val yOffset by rememberInfiniteTransition(label = "fruit$index").animateFloat(
                 initialValue = -100f,
-                targetValue = 1200f,
+                targetValue = 1400f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(
-                        durationMillis = (8000 / speed).toInt(),
+                        durationMillis = (10000 / speed).toInt(),
                         easing = LinearEasing
                     ),
                     repeatMode = RepeatMode.Restart
@@ -73,15 +100,48 @@ fun MainMenuScreen(
                 label = "y"
             )
             
+            val rotation by rememberInfiniteTransition(label = "rot$index").animateFloat(
+                initialValue = 0f,
+                targetValue = 360f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(4000 + index * 500, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart
+                ),
+                label = "rotation"
+            )
+            
             Text(
                 text = emoji,
-                fontSize = 40.sp,
+                fontSize = 48.sp,
                 modifier = Modifier
                     .offset(
-                        x = (xPos * 300 - 50).dp,
+                        x = (xPos * 350 - 75).dp,
                         y = yOffset.dp
                     )
-                    .scale(0.5f)
+                    .scale(0.6f + (index % 3) * 0.15f)
+            )
+        }
+        
+        // Floating sparkles
+        repeat(5) { i ->
+            val sparkleX by rememberInfiniteTransition(label = "sparkX$i").animateFloat(
+                initialValue = -20f,
+                targetValue = 20f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(2000 + i * 300, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "sx"
+            )
+            Text(
+                text = "✨",
+                fontSize = 24.sp,
+                modifier = Modifier
+                    .offset(
+                        x = (i * 80 - 160 + sparkleX).dp,
+                        y = (-180 + i * 20).dp
+                    )
+                    .scale(sparkleAlpha * 0.8f + 0.2f)
             )
         }
         
@@ -89,22 +149,33 @@ fun MainMenuScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-            // Title
+            // Title with animated gradient
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.scale(titleScale)
             ) {
                 Text(
                     text = "🍎 FRUIT 🍊",
-                    fontSize = 42.sp,
+                    fontSize = 44.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
                 Text(
                     text = "FRENZY",
-                    fontSize = 56.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFFFEB3B)
+                    fontSize = 60.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    style = androidx.compose.ui.text.TextStyle(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFFFFEB3B),
+                                Color(0xFFFF9800),
+                                Color(0xFFFFEB3B),
+                                Color(0xFFFFC107)
+                            ),
+                            startX = gradientOffset,
+                            endX = gradientOffset + 500f
+                        )
+                    )
                 )
             }
             
@@ -114,34 +185,63 @@ fun MainMenuScreen(
             MenuButton(
                 text = "🎮 PLAY",
                 onClick = onPlayClick,
-                colors = listOf(Color(0xFFFF5722), Color(0xFFE64A19))
+                colors = listOf(Color(0xFFFF5722), Color(0xFFE64A19)),
+                glowColor = Color(0xFFFF5722)
             )
             
             // How to Play Button
             MenuButton(
                 text = "📖 HOW TO PLAY",
                 onClick = onHowToPlayClick,
-                colors = listOf(Color(0xFF2196F3), Color(0xFF1976D2))
+                colors = listOf(Color(0xFF2196F3), Color(0xFF1976D2)),
+                glowColor = Color(0xFF2196F3)
             )
             
             Spacer(modifier = Modifier.height(32.dp))
             
-            // High Score
+            // High Score with glassmorphism card
             if (highScore > 0) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = Modifier
+                        .shadow(12.dp, RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Color.White.copy(alpha = 0.15f))
+                        .border(
+                            width = 1.dp,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = 0.5f),
+                                    Color.White.copy(alpha = 0.1f)
+                                )
+                            ),
+                            shape = RoundedCornerShape(20.dp)
+                        )
+                        .padding(horizontal = 32.dp, vertical = 20.dp)
                 ) {
-                    Text(
-                        text = "🏆 HIGH SCORE",
-                        fontSize = 18.sp,
-                        color = Color.White.copy(alpha = 0.8f)
-                    )
-                    Text(
-                        text = highScore.toString(),
-                        fontSize = 36.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFFFD700)
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "🏆 HIGH SCORE",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White.copy(alpha = 0.9f)
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = highScore.toString(),
+                            fontSize = 42.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = androidx.compose.ui.text.TextStyle(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0xFFFFD700),
+                                        Color(0xFFFFA000)
+                                    )
+                                )
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -153,17 +253,61 @@ private fun MenuButton(
     text: String,
     onClick: () -> Unit,
     colors: List<Color>,
+    glowColor: Color,
     modifier: Modifier = Modifier
 ) {
+    var isPressed by remember { mutableStateOf(false) }
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessHigh
+        ),
+        label = "buttonScale"
+    )
+    
+    val glowAlpha by animateFloatAsState(
+        targetValue = if (isPressed) 0.8f else 0.4f,
+        animationSpec = tween(100),
+        label = "glow"
+    )
+    
     Box(
         modifier = modifier
-            .shadow(8.dp, RoundedCornerShape(16.dp))
+            .scale(scale)
+            .shadow(
+                elevation = if (isPressed) 4.dp else 12.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = glowColor.copy(alpha = glowAlpha),
+                spotColor = glowColor.copy(alpha = glowAlpha)
+            )
+            .clip(RoundedCornerShape(20.dp))
             .background(
                 Brush.horizontalGradient(colors),
-                RoundedCornerShape(16.dp)
+                RoundedCornerShape(20.dp)
             )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 48.dp, vertical = 16.dp),
+            .border(
+                width = 2.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.4f),
+                        Color.White.copy(alpha = 0.1f)
+                    )
+                ),
+                shape = RoundedCornerShape(20.dp)
+            )
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        isPressed = true
+                        tryAwaitRelease()
+                        isPressed = false
+                        onClick()
+                    }
+                )
+            }
+            .padding(horizontal = 52.dp, vertical = 18.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -252,7 +396,8 @@ fun HowToPlayScreen(
             MenuButton(
                 text = "← BACK",
                 onClick = onBackClick,
-                colors = listOf(Color(0xFF607D8B), Color(0xFF455A64))
+                colors = listOf(Color(0xFF607D8B), Color(0xFF455A64)),
+                glowColor = Color(0xFF78909C)
             )
         }
     }

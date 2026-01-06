@@ -3,6 +3,8 @@ package com.salmanajmal.fruitfrenzy.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,7 +15,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,7 +37,7 @@ fun GameHUD(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
     ) {
-        // Level progress bar at very top
+        // Level progress bar at very top with shimmer
         LevelProgressBar(
             level = gameState.level,
             progress = gameState.levelProgress,
@@ -41,26 +46,34 @@ fun GameHUD(
         
         Spacer(modifier = Modifier.height(8.dp))
         
-        // Main HUD row
+        // Main HUD row with pause button
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top
         ) {
-            // Left: Lives
+            // Left: Lives with heartbeat
             LivesDisplay(lives = gameState.lives)
             
-            // Center: Score
+            // Center: Score with glow
             ScoreDisplay(
                 score = gameState.score,
                 highScore = gameState.highScore
             )
             
-            // Right: Combo
-            ComboDisplay(
-                combo = gameState.combo,
-                multiplier = gameState.comboMultiplier
-            )
+            // Right: Combo + Pause
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ComboDisplay(
+                    combo = gameState.combo,
+                    multiplier = gameState.comboMultiplier
+                )
+                
+                // Pause button
+                PauseButton(onClick = onPauseClick)
+            }
         }
         
         // Active power-up indicator
@@ -87,59 +100,170 @@ fun GameHUD(
 }
 
 @Composable
-private fun LevelProgressBar(
-    level: Int,
-    progress: Float,
-    levelName: String
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Level $level",
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
+private fun PauseButton(onClick: () -> Unit) {
+    var isPressed by remember { mutableStateOf(false) }
+    
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.85f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessHigh),
+        label = "pauseScale"
+    )
+    
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .scale(scale)
+            .shadow(4.dp, CircleShape)
+            .clip(CircleShape)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF546E7A),
+                        Color(0xFF37474F)
+                    )
+                )
             )
-            Text(
-                text = levelName,
-                color = Color.White.copy(alpha = 0.7f),
-                fontSize = 12.sp
+            .border(
+                width = 1.dp,
+                color = Color.White.copy(alpha = 0.2f),
+                shape = CircleShape
             )
-        }
-        
-        Spacer(modifier = Modifier.height(4.dp))
-        
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(3.dp)),
-            color = Color(0xFF4CAF50),
-            trackColor = Color.White.copy(alpha = 0.2f),
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        isPressed = true
+                        tryAwaitRelease()
+                        isPressed = false
+                        onClick()
+                    }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "⏸",
+            fontSize = 18.sp
         )
     }
 }
 
 @Composable
+private fun LevelProgressBar(
+    level: Int,
+    progress: Float,
+    levelName: String
+) {
+    // Shimmer animation for progress bar
+    val shimmerOffset by rememberInfiniteTransition(label = "shimmer").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmerOffset"
+    )
+    
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Level badge
+            Box(
+                modifier = Modifier
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(Color(0xFF2196F3), Color(0xFF1976D2))
+                        ),
+                        RoundedCornerShape(8.dp)
+                    )
+                    .padding(horizontal = 10.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    text = "Level $level",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = levelName,
+                color = Color.White.copy(alpha = 0.8f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        
+        Spacer(modifier = Modifier.height(4.dp))
+        
+        // Enhanced progress bar with shimmer effect
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.White.copy(alpha = 0.15f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(progress)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                Color(0xFF4CAF50),
+                                Color(0xFF8BC34A),
+                                Color(0xFF4CAF50)
+                            ),
+                            startX = shimmerOffset * 500f,
+                            endX = shimmerOffset * 500f + 200f
+                        ),
+                        RoundedCornerShape(4.dp)
+                    )
+            )
+        }
+    }
+}
+
+@Composable
 private fun LivesDisplay(lives: Float) {
+    val fullHearts = lives.toInt()
+    val hasHalfHeart = lives % 1 >= 0.5f
+    val isLowLife = lives <= 1f
+    
+    // Heartbeat animation when low on lives
+    val heartbeatScale by rememberInfiniteTransition(label = "heartbeat").animateFloat(
+        initialValue = 1f,
+        targetValue = if (isLowLife) 1.25f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = if (isLowLife) 400 else 1000,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "beat"
+    )
+    
     Row(
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val fullHearts = lives.toInt()
-        val hasHalfHeart = lives % 1 >= 0.5f
-        
-        repeat(fullHearts) {
-            Text(text = "❤️", fontSize = 24.sp)
+        // Show hearts with heartbeat effect on last heart
+        repeat(fullHearts) { index ->
+            val shouldBeat = isLowLife && index == fullHearts - 1
+            Text(
+                text = "❤️",
+                fontSize = 24.sp,
+                modifier = Modifier.scale(if (shouldBeat) heartbeatScale else 1f)
+            )
         }
         
         if (hasHalfHeart) {
             Text(
                 text = "💔",
-                fontSize = 24.sp
+                fontSize = 24.sp,
+                modifier = Modifier.scale(if (isLowLife && fullHearts == 0) heartbeatScale else 1f)
             )
         }
         
@@ -148,7 +272,7 @@ private fun LivesDisplay(lives: Float) {
         repeat(emptyHearts.coerceAtMost(2)) {
             Text(
                 text = "🖤",
-                fontSize = 20.sp,
+                fontSize = 18.sp,
                 modifier = Modifier.padding(start = 2.dp)
             )
         }
@@ -161,6 +285,17 @@ private fun ScoreDisplay(
     highScore: Int
 ) {
     var previousScore by remember { mutableIntStateOf(score) }
+    
+    // Shimmer effect for score
+    val shimmerOffset by rememberInfiniteTransition(label = "scoreShimmer").animateFloat(
+        initialValue = 0f,
+        targetValue = 500f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmer"
+    )
     
     // Pop animation on score change
     val scale by animateFloatAsState(
@@ -178,18 +313,37 @@ private fun ScoreDisplay(
     ) {
         Text(
             text = score.toString(),
-            color = Color(0xFFFFD700),
-            fontSize = 36.sp,
+            fontSize = 40.sp,
             fontWeight = FontWeight.Bold,
+            style = androidx.compose.ui.text.TextStyle(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color(0xFFFFD700),
+                        Color(0xFFFFA000),
+                        Color(0xFFFFD700)
+                    ),
+                    startX = shimmerOffset,
+                    endX = shimmerOffset + 200f
+                )
+            ),
             modifier = Modifier.scale(scale)
         )
         
         if (highScore > 0) {
-            Text(
-                text = "Best: $highScore",
-                color = Color.White.copy(alpha = 0.6f),
-                fontSize = 12.sp
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "🏆",
+                    fontSize = 12.sp
+                )
+                Text(
+                    text = "$highScore",
+                    color = Color.White.copy(alpha = 0.6f),
+                    fontSize = 12.sp
+                )
+            }
         }
     }
 }

@@ -162,36 +162,83 @@ fun Basket(
                     )
                 }
                 
-                // Main basket body
+                // Main basket body with 3D effect
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .shadow(8.dp, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                        .shadow(
+                            elevation = 12.dp,
+                            shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+                            ambientColor = Color(0xFF3E2723).copy(alpha = 0.6f),
+                            spotColor = Color(0xFF3E2723).copy(alpha = 0.6f)
+                        )
+                        .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
                         .background(
                             Brush.verticalGradient(
                                 colors = if (gameState.isScoreBoostActive) {
-                                    listOf(Color(0xFFFFD700), Color(0xFFB8860B))
+                                    listOf(Color(0xFFFFD700), Color(0xFFC9A600), Color(0xFFB8860B))
                                 } else {
-                                    listOf(Color(0xFF8B4513), Color(0xFF5D3A1A))
+                                    listOf(Color(0xFFA0522D), Color(0xFF8B4513), Color(0xFF5D3A1A))
                                 }
                             )
                         )
                 ) {
+                    // 3D highlight on top edge
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(6.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.White.copy(alpha = 0.4f),
+                                        Color.White.copy(alpha = 0.1f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                    
                     // Basket weave pattern (decorative lines)
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 8.dp),
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        repeat(3) {
+                        repeat(3) { index ->
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(2.dp)
-                                    .background(Color(0xFF4A2C17).copy(alpha = 0.5f))
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(
+                                                Color(0xFF4A2C17).copy(alpha = 0.3f),
+                                                Color(0xFF4A2C17).copy(alpha = 0.6f),
+                                                Color(0xFF4A2C17).copy(alpha = 0.3f)
+                                            )
+                                        )
+                                    )
                             )
                         }
                     }
+                    
+                    // Inner shadow at bottom for depth
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .align(Alignment.BottomCenter)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color(0xFF3E2723).copy(alpha = 0.3f)
+                                    )
+                                )
+                            )
+                    )
                 }
                 
                 // Size up indicator
