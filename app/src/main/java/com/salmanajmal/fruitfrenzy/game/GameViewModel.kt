@@ -146,10 +146,17 @@ class GameViewModel : ViewModel() {
             controlsReversed = controlsReversed
         ))
         
+        // Handle magnet instant collection of all fruits
+        val (finalObjects, finalState) = if (newState.magnetJustActivated) {
+            collectAllFruitsWithMagnet(remainingObjects, newState)
+        } else {
+            Pair(remainingObjects, newState)
+        }
+        
         // Spawn new objects
         val shouldSpawn = currentTime - state.lastSpawnTime > SPAWN_INTERVAL
         val spawnedObjects = if (shouldSpawn) {
-            spawnObjects(newState)
+            spawnObjects(finalState)
         } else {
             emptyList()
         }
@@ -158,18 +165,18 @@ class GameViewModel : ViewModel() {
         val activeParticles = state.particleEffects.filter { !it.isExpired }
         
         // Clean up expired score popups
-        val activePopups = newState.scorePopups.filter { !it.isExpired }
+        val activePopups = finalState.scorePopups.filter { !it.isExpired }
         
         // Clean up expired caught fruits
-        val activeCaughtFruits = newState.recentlyCaughtFruits.filter { !it.isExpired }
+        val activeCaughtFruits = finalState.recentlyCaughtFruits.filter { !it.isExpired }
         
         // Check for expired power-ups
-        val activePowerUp = state.activePowerUp?.let { 
+        val activePowerUp = finalState.activePowerUp?.let { 
             if (it.isExpired) null else it 
         }
         
         // Update level progress and check for level up
-        val (newLevel, newLevelProgress) = calculateLevelAndProgress(newState)
+        val (newLevel, newLevelProgress) = calculateLevelAndProgress(finalState)
         
         // Trigger Rainbow Rush every 5 levels
         val activeEvent = if (newLevel > state.level && newLevel % 5 == 0) {
@@ -179,8 +186,8 @@ class GameViewModel : ViewModel() {
         }
         
         _gameState.update {
-            newState.copy(
-                fallingObjects = remainingObjects + spawnedObjects,
+            finalState.copy(
+                fallingObjects = finalObjects + spawnedObjects,
                 lastFrameTime = currentTime,
                 lastSpawnTime = if (shouldSpawn) currentTime else state.lastSpawnTime,
                 particleEffects = activeParticles,
@@ -189,9 +196,106 @@ class GameViewModel : ViewModel() {
                 activePowerUp = activePowerUp,
                 activeEvent = activeEvent,
                 level = newLevel,
-                levelProgress = newLevelProgress
+                levelProgress = newLevelProgress,
+                magnetJustActivated = false
             )
         }
+    }
+    
+    /**
+     * Collect all fruits and coins on screen when magnet is activated.
+     * Returns the remaining non-fruit objects and updated game state.
+     */
+    private fun collectAllFruitsWithMagnet(
+        objects: List<FallingObjectInstance>,
+        state: GameState
+    ): Pair<List<FallingObjectInstance>, GameState> {
+        val remainingObjects = mutableListOf<FallingObjectInstance>()
+        var currentState = state
+        val newParticles = mutableListOf<ParticleEffect>()
+        val newPopups = mutableListOf<ScorePopup>()
+        val newCaughtFruits = mutableListOf<CaughtFruit>()
+        
+        for (obj in objects) {
+            when (val type = obj.type) {
+                is FallingObject.Fruit -> {
+                    // Collect this fruit
+                    var points = type.points
+                    points *= currentState.comboMultiplier
+                    if (currentState.isScoreBoostActive) points *= 2
+                    
+                    val newCombo = currentState.combo + 1
+                    val newScore = currentState.score + points
+                    
+                    // Create score popup
+                    newPopups.add(ScorePopup(
+                        x = obj.x,
+                        y = obj.y,
+                        text = "+$points 🧲",
+                        color = type.color
+                    ))
+                    
+                    // Add caught fruit for basket display
+                    newCaughtFruits.add(CaughtFruit(emoji = type.emoji))
+                    
+                    // Add particle effect
+                    newParticles.add(ParticleEffect(
+                        x = obj.x,
+                        y = obj.y,
+                        type = ParticleType.SPARKLE,
+                        color = type.color
+                    ))
+                    
+                    currentState = currentState.copy(
+                        score = newScore,
+                        combo = newCombo,
+                        streak = currentState.streak + 1
+                    )
+                }
+                is FallingObject.Coin -> {
+                    // Also collect coins with magnet
+                    var points = type.points
+                    if (currentState.isScoreBoostActive) points *= 2
+                    points *= currentState.comboMultiplier
+                    
+                    newPopups.add(ScorePopup(
+                        x = obj.x,
+                        y = obj.y,
+                        text = "+$points 🧲",
+                        color = androidx.compose.ui.graphics.Color(0xFFFFD700)
+                    ))
+                    
+                    newParticles.add(ParticleEffect(
+                        x = obj.x,
+                        y = obj.y,
+                        type = ParticleType.SPARKLE,
+                        color = androidx.compose.ui.graphics.Color(0xFFFFD700)
+                    ))
+                    
+                    currentState = currentState.copy(
+                        score = currentState.score + points,
+                        combo = currentState.combo + 1
+                    )
+                }
+                else -> {
+                    // Keep other objects (bombs, rotten fruits, power-ups, etc.)
+                    remainingObjects.add(obj)
+                }
+            }
+        }
+        
+        // Update state with all the collected items
+        val updatedCaughtFruits = (currentState.recentlyCaughtFruits + newCaughtFruits).takeLast(5)
+        
+        return Pair(
+            remainingObjects,
+            currentState.copy(
+                particleEffects = currentState.particleEffects + newParticles,
+                scorePopups = currentState.scorePopups + newPopups,
+                recentlyCaughtFruits = updatedCaughtFruits,
+                magnetJustActivated = false
+            )
+        )
     }
     
     private fun checkCollisions(
@@ -458,6 +562,13 @@ class GameViewModel : ViewModel() {
                         duration = type.duration
                     )
                 )
+                
+                // If magnet is caught, immediately mark all fruits to be collected
+                if (powerUpType == PowerUpType.MAGNET) {
+                    newState = newState.copy(
+                        magnetJustActivated = true
+                    )
+                }
                 
                 particles.add(ParticleEffect(
                     x = obj.x,

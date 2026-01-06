@@ -187,7 +187,10 @@ data class GameState(
     // Timing
     val lastFrameTime: Long = System.currentTimeMillis(),
     val gameStartTime: Long = 0L,
-    val lastSpawnTime: Long = 0L
+    val lastSpawnTime: Long = 0L,
+    
+    // Magnet instant collection trigger
+    val magnetJustActivated: Boolean = false
 ) {
     val comboMultiplier: Int
         get() = when {
