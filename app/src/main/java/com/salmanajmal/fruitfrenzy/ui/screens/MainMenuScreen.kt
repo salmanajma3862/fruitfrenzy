@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -59,16 +60,7 @@ fun MainMenuScreen(
         label = "gradientOffset"
     )
     
-    // Sparkle animation for decorative effect
-    val sparkleAlpha by rememberInfiniteTransition(label = "sparkle").animateFloat(
-        initialValue = 0.3f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "sparkleAlpha"
-    )
+
     
     Box(
         modifier = modifier
@@ -85,14 +77,14 @@ fun MainMenuScreen(
             ),
         contentAlignment = Alignment.Center
     ) {
-        // Animated background fruits (larger and more varied)
-        fallingFruits.forEachIndexed { index, (emoji, xPos, speed) ->
+        // Animated background fruits falling slowly from top
+        fallingFruits.forEachIndexed { index, (emoji, xPos, _) ->
             val yOffset by rememberInfiniteTransition(label = "fruit$index").animateFloat(
                 initialValue = -100f,
-                targetValue = 1400f,
+                targetValue = 1000f,
                 animationSpec = infiniteRepeatable(
                     animation = tween(
-                        durationMillis = (10000 / speed).toInt(),
+                        durationMillis = 12000 + index * 1500, // Slow fall
                         easing = LinearEasing
                     ),
                     repeatMode = RepeatMode.Restart
@@ -100,50 +92,19 @@ fun MainMenuScreen(
                 label = "y"
             )
             
-            val rotation by rememberInfiniteTransition(label = "rot$index").animateFloat(
-                initialValue = 0f,
-                targetValue = 360f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(4000 + index * 500, easing = LinearEasing),
-                    repeatMode = RepeatMode.Restart
-                ),
-                label = "rotation"
-            )
-            
             Text(
                 text = emoji,
-                fontSize = 48.sp,
+                fontSize = 36.sp,
                 modifier = Modifier
                     .offset(
-                        x = (xPos * 350 - 75).dp,
+                        x = (xPos * 320 - 60).dp,
                         y = yOffset.dp
                     )
-                    .scale(0.6f + (index % 3) * 0.15f)
+                    .alpha(0.5f)
             )
         }
         
-        // Floating sparkles
-        repeat(5) { i ->
-            val sparkleX by rememberInfiniteTransition(label = "sparkX$i").animateFloat(
-                initialValue = -20f,
-                targetValue = 20f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(2000 + i * 300, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse
-                ),
-                label = "sx"
-            )
-            Text(
-                text = "✨",
-                fontSize = 24.sp,
-                modifier = Modifier
-                    .offset(
-                        x = (i * 80 - 160 + sparkleX).dp,
-                        y = (-180 + i * 20).dp
-                    )
-                    .scale(sparkleAlpha * 0.8f + 0.2f)
-            )
-        }
+
         
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -199,49 +160,23 @@ fun MainMenuScreen(
             
             Spacer(modifier = Modifier.height(32.dp))
             
-            // High Score with glassmorphism card
+            // High Score
             if (highScore > 0) {
-                Box(
-                    modifier = Modifier
-                        .shadow(12.dp, RoundedCornerShape(20.dp))
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.15f))
-                        .border(
-                            width = 1.dp,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = 0.5f),
-                                    Color.White.copy(alpha = 0.1f)
-                                )
-                            ),
-                            shape = RoundedCornerShape(20.dp)
-                        )
-                        .padding(horizontal = 32.dp, vertical = 20.dp)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "🏆 HIGH SCORE",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.9f)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = highScore.toString(),
-                            fontSize = 42.sp,
-                            fontWeight = FontWeight.Bold,
-                            style = androidx.compose.ui.text.TextStyle(
-                                brush = Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0xFFFFD700),
-                                        Color(0xFFFFA000)
-                                    )
-                                )
-                            )
-                        )
-                    }
+                    Text(
+                        text = "🏆 HIGH SCORE",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.8f)
+                    )
+                    Text(
+                        text = highScore.toString(),
+                        fontSize = 38.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFD700)
+                    )
                 }
             }
         }
