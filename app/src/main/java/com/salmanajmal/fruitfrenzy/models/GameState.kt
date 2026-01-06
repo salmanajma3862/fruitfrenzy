@@ -169,6 +169,18 @@ data class GameState(
     // Particle effects queue
     val particleEffects: List<ParticleEffect> = emptyList(),
     
+    // Score popups (floating +10, +50, etc.)
+    val scorePopups: List<ScorePopup> = emptyList(),
+    
+    // Recently caught fruits for basket fill display
+    val recentlyCaughtFruits: List<CaughtFruit> = emptyList(),
+    
+    // Streak tracking (consecutive catches without miss, for fire effect)
+    val streak: Int = 0,
+    
+    // Last milestone reached (1000, 2000, etc.) for celebration trigger
+    val lastMilestone: Int = 0,
+    
     // Weather
     val weather: Weather = Weather.SUNNY,
     
@@ -246,4 +258,29 @@ enum class ParticleType {
     SPARKLE,         // Combo sparkles
     FIREWORKS,       // Big combo milestones
     PERFECT          // Perfect catch indicator
+}
+
+/**
+ * Floating score popup that animates upward
+ */
+data class ScorePopup(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val x: Float,
+    val y: Float,
+    val text: String,
+    val color: androidx.compose.ui.graphics.Color,
+    val startTime: Long = System.currentTimeMillis()
+) {
+    val isExpired: Boolean get() = System.currentTimeMillis() - startTime > 1000L
+    val progress: Float get() = ((System.currentTimeMillis() - startTime) / 1000f).coerceIn(0f, 1f)
+}
+
+/**
+ * Recently caught fruit for basket fill display
+ */
+data class CaughtFruit(
+    val emoji: String,
+    val catchTime: Long = System.currentTimeMillis()
+) {
+    val isExpired: Boolean get() = System.currentTimeMillis() - catchTime > 2000L
 }

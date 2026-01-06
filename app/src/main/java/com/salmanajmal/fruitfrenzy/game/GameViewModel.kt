@@ -157,6 +157,12 @@ class GameViewModel : ViewModel() {
         // Clean up expired particles
         val activeParticles = state.particleEffects.filter { !it.isExpired }
         
+        // Clean up expired score popups
+        val activePopups = newState.scorePopups.filter { !it.isExpired }
+        
+        // Clean up expired caught fruits
+        val activeCaughtFruits = newState.recentlyCaughtFruits.filter { !it.isExpired }
+        
         // Check for expired power-ups
         val activePowerUp = state.activePowerUp?.let { 
             if (it.isExpired) null else it 
@@ -178,6 +184,8 @@ class GameViewModel : ViewModel() {
                 lastFrameTime = currentTime,
                 lastSpawnTime = if (shouldSpawn) currentTime else state.lastSpawnTime,
                 particleEffects = activeParticles,
+                scorePopups = activePopups,
+                recentlyCaughtFruits = activeCaughtFruits,
                 activePowerUp = activePowerUp,
                 activeEvent = activeEvent,
                 level = newLevel,
@@ -203,9 +211,9 @@ class GameViewModel : ViewModel() {
                 currentState = updatedState
                 newParticles.addAll(particles)
             } else if (missed) {
-                // Missed a fruit - reset combo
+                // Missed a fruit - reset combo and streak
                 if (obj.type is FallingObject.Fruit) {
-                    currentState = currentState.copy(combo = 0, consecutivePerfects = 0)
+                    currentState = currentState.copy(combo = 0, consecutivePerfects = 0, streak = 0)
                 }
             } else {
                 remainingObjects.add(obj)
@@ -257,6 +265,7 @@ class GameViewModel : ViewModel() {
                 
                 val newCombo = state.combo + 1
                 val newPerfects = if (isPerfect) state.consecutivePerfects + 1 else 0
+                val newStreak = state.streak + 1
                 
                 // Life recovery every 100 points
                 val newLives = if ((state.score + points) / POINTS_PER_LIFE > state.score / POINTS_PER_LIFE) {
@@ -265,12 +274,37 @@ class GameViewModel : ViewModel() {
                     state.lives
                 }
                 
+                // Check for milestone (every 1000 points)
+                val currentMilestone = state.lastMilestone
+                val newScore = state.score + points
+                val newMilestone = (newScore / 1000) * 1000
+                val reachedNewMilestone = newMilestone > currentMilestone && newMilestone > 0
+                
+                // Create score popup
+                val popupText = if (isPerfect) "+$points ★" else "+$points"
+                val scorePopup = ScorePopup(
+                    x = obj.x,
+                    y = obj.y,
+                    text = popupText,
+                    color = if (state.comboMultiplier >= 3) androidx.compose.ui.graphics.Color(0xFFFF5722)
+                           else if (isPerfect) androidx.compose.ui.graphics.Color(0xFFFFD700)
+                           else type.color
+                )
+                
+                // Add caught fruit for basket display
+                val caughtFruit = CaughtFruit(emoji = type.emoji)
+                val updatedCaughtFruits = (state.recentlyCaughtFruits + caughtFruit).takeLast(5)
+                
                 newState = state.copy(
-                    score = state.score + points,
+                    score = newScore,
                     combo = newCombo,
                     consecutivePerfects = newPerfects,
                     perfectCatches = state.perfectCatches + if (isPerfect) 1 else 0,
-                    lives = newLives
+                    lives = newLives,
+                    streak = newStreak,
+                    lastMilestone = if (reachedNewMilestone) newMilestone else currentMilestone,
+                    scorePopups = state.scorePopups + scorePopup,
+                    recentlyCaughtFruits = updatedCaughtFruits
                 )
                 
                 // Add particle effect
@@ -289,6 +323,17 @@ class GameViewModel : ViewModel() {
                         type = ParticleType.FIREWORKS,
                         color = type.color,
                         duration = 1000L
+                    ))
+                }
+                
+                // Add milestone celebration particle
+                if (reachedNewMilestone) {
+                    particles.add(ParticleEffect(
+                        x = 0.5f,
+                        y = 0.3f,
+                        type = ParticleType.FIREWORKS,
+                        color = androidx.compose.ui.graphics.Color(0xFFFFD700),
+                        duration = 1500L
                     ))
                 }
             }

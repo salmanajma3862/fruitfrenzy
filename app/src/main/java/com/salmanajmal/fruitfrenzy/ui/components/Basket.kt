@@ -5,9 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -16,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.salmanajmal.fruitfrenzy.models.GameState
 
 @Composable
@@ -68,6 +71,28 @@ fun Basket(
             repeatMode = RepeatMode.Reverse
         ),
         label = "pulse"
+    )
+    
+    // Fire flicker animation for streak
+    val fireFlicker by rememberInfiniteTransition(label = "fire").animateFloat(
+        initialValue = 0.7f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(100, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "flicker"
+    )
+    
+    // Fire wave animation
+    val fireWave by rememberInfiniteTransition(label = "fireWave").animateFloat(
+        initialValue = 0f,
+        targetValue = 10f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(150, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "wave"
     )
     
     BoxWithConstraints(
@@ -178,6 +203,107 @@ fun Basket(
                             .size(20.dp)
                             .background(Color(0xFF9C27B0), RoundedCornerShape(50))
                     )
+                }
+                
+                // Fire effect when streak >= 3
+                if (gameState.streak >= 3) {
+                    val fireIntensity = (gameState.streak / 10f).coerceIn(0.3f, 1f)
+                    
+                    // Left flame
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = 4.dp, y = (-20 - fireWave).dp)
+                            .width(12.dp)
+                            .height((20 + gameState.streak * 2).coerceAtMost(40).dp)
+                            .alpha(fireFlicker * fireIntensity)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0xFFFFEB3B),
+                                        Color(0xFFFF9800),
+                                        Color(0xFFFF5722),
+                                        Color.Transparent
+                                    )
+                                ),
+                                RoundedCornerShape(topStart = 50.dp, topEnd = 50.dp)
+                            )
+                    )
+                    
+                    // Center flame (bigger)
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .offset(y = (-25 - fireWave * 0.8f).dp)
+                            .width(16.dp)
+                            .height((25 + gameState.streak * 2).coerceAtMost(50).dp)
+                            .alpha(fireFlicker * fireIntensity)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0xFFFFEB3B),
+                                        Color(0xFFFF9800),
+                                        Color(0xFFE64A19),
+                                        Color.Transparent
+                                    )
+                                ),
+                                RoundedCornerShape(topStart = 50.dp, topEnd = 50.dp)
+                            )
+                    )
+                    
+                    // Right flame
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-4).dp, y = (-18 - fireWave * 1.2f).dp)
+                            .width(10.dp)
+                            .height((18 + gameState.streak * 2).coerceAtMost(35).dp)
+                            .alpha(fireFlicker * fireIntensity)
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0xFFFFEB3B),
+                                        Color(0xFFFF9800),
+                                        Color(0xFFFF5722),
+                                        Color.Transparent
+                                    )
+                                ),
+                                RoundedCornerShape(topStart = 50.dp, topEnd = 50.dp)
+                            )
+                    )
+                    
+                    // Streak counter
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .offset(y = (-45).dp)
+                    ) {
+                        Text(
+                            text = "🔥${gameState.streak}",
+                            fontSize = 14.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+                
+                // Fruit fill indicator (show recently caught fruits)
+                if (gameState.recentlyCaughtFruits.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .offset(y = (-5).dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        gameState.recentlyCaughtFruits.takeLast(3).forEach { fruit ->
+                            val age = System.currentTimeMillis() - fruit.catchTime
+                            val alpha = (1f - (age / 2000f)).coerceIn(0f, 1f)
+                            Text(
+                                text = fruit.emoji,
+                                fontSize = 16.sp,
+                                modifier = Modifier.alpha(alpha)
+                            )
+                        }
+                    }
                 }
             }
         }

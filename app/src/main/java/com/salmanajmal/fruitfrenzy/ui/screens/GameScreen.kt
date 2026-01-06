@@ -41,6 +41,19 @@ fun GameScreen(
             particles = gameState.particleEffects
         )
         
+        // Score popups layer (floating +10, +50, etc.)
+        ScorePopups(
+            popups = gameState.scorePopups
+        )
+        
+        // Milestone celebration overlay (1000 point milestones)
+        MilestoneCelebration(
+            milestone = gameState.lastMilestone,
+            isActive = gameState.lastMilestone > 0 && 
+                       gameState.score >= gameState.lastMilestone && 
+                       gameState.score < gameState.lastMilestone + 100
+        )
+        
         // Basket layer (handles touch input for entire screen)
         Basket(
             gameState = gameState,
