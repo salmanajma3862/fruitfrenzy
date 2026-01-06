@@ -17,68 +17,105 @@ data class GameLevel(
     val backgroundType: BackgroundType
 ) {
     companion object {
-        fun forLevel(level: Int): GameLevel = when {
-            level <= 10 -> GameLevel(
-                levelNumber = level,
-                name = "The Orchard",
-                minObjects = 2,
-                maxObjects = 3,
-                fallSpeedMultiplier = 1f,
-                goodFruitChance = 0.70f,
-                rottenChance = 0.20f,
-                bombChance = 0.10f,
-                pepperLightningChance = 0f,
-                powerUpChance = 0.05f,
-                backgroundType = BackgroundType.ORCHARD
-            )
-            level <= 25 -> GameLevel(
-                levelNumber = level,
-                name = "The Storm",
-                minObjects = 3,
-                maxObjects = 5,
-                fallSpeedMultiplier = 1.5f,
-                goodFruitChance = 0.60f,
-                rottenChance = 0.25f,
-                bombChance = 0.15f,
-                pepperLightningChance = 0f,
-                powerUpChance = 0.05f,
-                backgroundType = BackgroundType.STORM
-            )
-            level <= 50 -> GameLevel(
-                levelNumber = level,
-                name = "The Chaos",
-                minObjects = 5,
-                maxObjects = 7,
-                fallSpeedMultiplier = 2f,
-                goodFruitChance = 0.50f,
-                rottenChance = 0.30f,
-                bombChance = 0.15f,
-                pepperLightningChance = 0.05f,
-                powerUpChance = 0.04f,
-                backgroundType = BackgroundType.SUNSET
-            )
-            else -> GameLevel(
-                levelNumber = level,
-                name = "Endless Frenzy",
-                minObjects = 6,
-                maxObjects = 10,
-                fallSpeedMultiplier = 2.5f,
-                goodFruitChance = 0.45f,
-                rottenChance = 0.30f,
-                bombChance = 0.20f,
-                pepperLightningChance = 0.05f,
-                powerUpChance = 0.03f,
-                backgroundType = BackgroundType.NIGHT
-            )
+        // All available backgrounds that cycle each level
+        private val backgrounds = BackgroundType.entries.toTypedArray()
+        
+        // Level names for each tier
+        private fun levelName(level: Int, bg: BackgroundType): String = when (bg) {
+            BackgroundType.ORCHARD -> "The Orchard"
+            BackgroundType.STORM -> "The Storm"
+            BackgroundType.SUNSET -> "Sunset Valley"
+            BackgroundType.NIGHT -> "Night Garden"
+            BackgroundType.BEACH -> "Tropical Beach"
+            BackgroundType.FOREST -> "Mystic Forest"
+            BackgroundType.UNDERWATER -> "Ocean Depths"
+            BackgroundType.SPACE -> "Cosmic Voyage"
+            BackgroundType.CANDY -> "Candy Land"
+            BackgroundType.VOLCANIC -> "Volcanic Fury"
+        }
+        
+        fun forLevel(level: Int): GameLevel {
+            // Background changes every level, cycling through all 10
+            val bgIndex = (level - 1) % backgrounds.size
+            val background = backgrounds[bgIndex]
+            
+            // Difficulty scales with level
+            val difficultyTier = when {
+                level <= 3 -> 1   // Easy
+                level <= 7 -> 2   // Medium
+                level <= 12 -> 3  // Hard
+                else -> 4         // Endless
+            }
+            
+            return when (difficultyTier) {
+                1 -> GameLevel(
+                    levelNumber = level,
+                    name = levelName(level, background),
+                    minObjects = 2,
+                    maxObjects = 3,
+                    fallSpeedMultiplier = 1f,
+                    goodFruitChance = 0.70f,
+                    rottenChance = 0.20f,
+                    bombChance = 0.10f,
+                    pepperLightningChance = 0f,
+                    powerUpChance = 0.05f,
+                    backgroundType = background
+                )
+                2 -> GameLevel(
+                    levelNumber = level,
+                    name = levelName(level, background),
+                    minObjects = 3,
+                    maxObjects = 5,
+                    fallSpeedMultiplier = 1.3f,
+                    goodFruitChance = 0.65f,
+                    rottenChance = 0.22f,
+                    bombChance = 0.13f,
+                    pepperLightningChance = 0f,
+                    powerUpChance = 0.05f,
+                    backgroundType = background
+                )
+                3 -> GameLevel(
+                    levelNumber = level,
+                    name = levelName(level, background),
+                    minObjects = 4,
+                    maxObjects = 6,
+                    fallSpeedMultiplier = 1.7f,
+                    goodFruitChance = 0.55f,
+                    rottenChance = 0.28f,
+                    bombChance = 0.15f,
+                    pepperLightningChance = 0.02f,
+                    powerUpChance = 0.04f,
+                    backgroundType = background
+                )
+                else -> GameLevel(
+                    levelNumber = level,
+                    name = levelName(level, background),
+                    minObjects = 5,
+                    maxObjects = 8,
+                    fallSpeedMultiplier = 2f + (level - 12) * 0.05f,
+                    goodFruitChance = 0.50f,
+                    rottenChance = 0.30f,
+                    bombChance = 0.17f,
+                    pepperLightningChance = 0.03f,
+                    powerUpChance = 0.03f,
+                    backgroundType = background
+                )
+            }
         }
     }
 }
 
 enum class BackgroundType {
-    ORCHARD,  // Bright sunny day with trees
-    STORM,    // Cloudy, wind blowing
-    SUNSET,   // Dramatic sky
-    NIGHT     // Stars
+    ORCHARD,     // Bright sunny day with trees
+    STORM,       // Cloudy, wind blowing
+    SUNSET,      // Dramatic sky
+    NIGHT,       // Stars
+    BEACH,       // Tropical beach with palm trees
+    FOREST,      // Enchanted green forest
+    UNDERWATER,  // Ocean/underwater theme
+    SPACE,       // Galaxy/stars/planets
+    CANDY,       // Candy land theme
+    VOLCANIC     // Volcanic/lava theme
 }
 
 /**

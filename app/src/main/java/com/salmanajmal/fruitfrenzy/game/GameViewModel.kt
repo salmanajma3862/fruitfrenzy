@@ -30,6 +30,7 @@ class GameViewModel : ViewModel() {
         const val REVERSE_DURATION = 3000L
         const val BASE_FALL_SPEED = 0.008f
         const val POINTS_PER_LIFE = 100
+        const val POINTS_PER_LEVEL = 1000
     }
     
     fun startGame() {
@@ -494,33 +495,18 @@ class GameViewModel : ViewModel() {
     }
     
     /**
-     * Calculate cumulative score needed to reach a specific level.
-     * Level 1 = 0 points, Level 2 = 100 points, Level 3 = 300 points, etc.
-     * Formula: sum of (1 to level-1) * 100 = (level-1) * level / 2 * 100
-     */
-    private fun scoreForLevel(level: Int): Int {
-        return if (level <= 1) 0 else ((level - 1) * level / 2) * 100
-    }
-    
-    /**
      * Calculate current level and progress based on total score.
+     * Level 1 = 0-999 points, Level 2 = 1000-1999 points, etc.
      */
     private fun calculateLevelAndProgress(state: GameState): Pair<Int, Float> {
         val score = state.score
         
-        // Find current level based on score
-        var level = 1
-        while (scoreForLevel(level + 1) <= score) {
-            level++
-        }
+        // Simple calculation: every 1000 points = 1 level
+        val level = (score / POINTS_PER_LEVEL) + 1
         
-        // Calculate progress to next level
-        val currentLevelThreshold = scoreForLevel(level)
-        val nextLevelThreshold = scoreForLevel(level + 1)
-        val pointsInCurrentLevel = score - currentLevelThreshold
-        val pointsNeededForNext = nextLevelThreshold - currentLevelThreshold
-        
-        val progress = pointsInCurrentLevel.toFloat() / pointsNeededForNext.toFloat()
+        // Progress within current level (0 to 999 maps to 0.0 to 0.99)
+        val pointsInCurrentLevel = score % POINTS_PER_LEVEL
+        val progress = pointsInCurrentLevel.toFloat() / POINTS_PER_LEVEL.toFloat()
         
         return Pair(level, progress.coerceIn(0f, 0.99f))
     }
