@@ -346,15 +346,29 @@ class GameViewModel : ViewModel() {
                     )
                 } else {
                     val newLives = state.lives - 1
+                    
+                    // Create damage popup
+                    val damagePopup = ScorePopup(
+                        x = obj.x,
+                        y = obj.y,
+                        text = "-1 ❤️",
+                        color = androidx.compose.ui.graphics.Color(0xFFFF0000)
+                    )
+                    
                     newState = if (newLives <= 0) {
                         state.copy(
                             lives = 0f,
                             isGameOver = true,
                             gameScreen = GameScreen.GAME_OVER,
-                            highScore = maxOf(state.highScore, state.score)
+                            highScore = maxOf(state.highScore, state.score),
+                            scorePopups = state.scorePopups + damagePopup
                         )
                     } else {
-                        state.copy(lives = newLives, combo = 0)
+                        state.copy(
+                            lives = newLives, 
+                            combo = 0,
+                            scorePopups = state.scorePopups + damagePopup
+                        )
                     }
                     
                     particles.add(ParticleEffect(
@@ -374,21 +388,41 @@ class GameViewModel : ViewModel() {
                     )
                 } else {
                     val newLives = state.lives - 0.5f
+                    
+                    // Create damage popup showing points lost
+                    val damagePopup = ScorePopup(
+                        x = obj.x,
+                        y = obj.y,
+                        text = "${type.points}",
+                        color = androidx.compose.ui.graphics.Color(0xFF795548)
+                    )
+                    
                     newState = if (newLives <= 0) {
                         state.copy(
                             lives = 0f,
                             isGameOver = true,
                             gameScreen = GameScreen.GAME_OVER,
                             highScore = maxOf(state.highScore, state.score),
-                            score = maxOf(0, state.score + type.points)
+                            score = maxOf(0, state.score + type.points),
+                            scorePopups = state.scorePopups + damagePopup
                         )
                     } else {
                         state.copy(
                             lives = newLives, 
                             combo = 0,
-                            score = maxOf(0, state.score + type.points)
+                            score = maxOf(0, state.score + type.points),
+                            scorePopups = state.scorePopups + damagePopup
                         )
                     }
+                    
+                    // Add stink cloud particle effect
+                    particles.add(ParticleEffect(
+                        x = obj.x,
+                        y = obj.y,
+                        type = ParticleType.STINK_CLOUD,
+                        color = androidx.compose.ui.graphics.Color(0xFF795548),
+                        duration = 700L
+                    ))
                 }
             }
             

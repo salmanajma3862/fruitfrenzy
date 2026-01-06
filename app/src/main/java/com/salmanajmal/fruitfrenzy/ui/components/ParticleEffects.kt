@@ -33,6 +33,7 @@ fun ParticleEffects(
             when (particle.type) {
                 ParticleType.JUICE_SPLASH -> JuiceSplash(particle)
                 ParticleType.EXPLOSION -> Explosion(particle)
+                ParticleType.STINK_CLOUD -> StinkCloud(particle)
                 ParticleType.SPARKLE -> Sparkle(particle)
                 ParticleType.FIREWORKS -> Fireworks(particle)
                 ParticleType.PERFECT -> PerfectText(particle)
@@ -136,6 +137,100 @@ private fun Explosion(particle: ParticleEffect) {
                 radius = radius,
                 center = Offset(x, y)
             )
+        }
+    }
+}
+
+@Composable
+private fun StinkCloud(particle: ParticleEffect) {
+    // Generate stink cloud particles (green/brown colors)
+    val stinkParticles = remember(particle.id) {
+        (0 until 12).map {
+            val angle = Random.nextFloat() * 360f * (Math.PI / 180f)
+            val distance = 20f + Random.nextFloat() * 40f
+            val colorChoice = Random.nextFloat()
+            val color = when {
+                colorChoice < 0.33f -> Color(0xFF4A6B2A) // Dark green
+                colorChoice < 0.66f -> Color(0xFF6B5B3A) // Brown
+                else -> Color(0xFF8B9556) // Olive green
+            }
+            Triple(angle.toFloat(), distance, color)
+        }
+    }
+    
+    // Fly particles that buzz around
+    val flyParticles = remember(particle.id) {
+        (0 until 5).map {
+            val startAngle = Random.nextFloat() * 360f
+            val radius = 25f + Random.nextFloat() * 20f
+            Pair(startAngle, radius)
+        }
+    }
+    
+    val progress by animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(
+            durationMillis = particle.duration.toInt(),
+            easing = FastOutSlowInEasing
+        ),
+        label = "stink"
+    )
+    
+    // Fly buzzing animation
+    val flyAngle by rememberInfiniteTransition(label = "fly").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "flyBuzz"
+    )
+    
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val centerX = particle.x * size.width
+        val centerY = particle.y * size.height
+        
+        // Draw stink cloud (rising, expanding green/brown particles)
+        stinkParticles.forEach { (angle, distance, color) ->
+            val expandProgress = progress * 1.5f
+            val currentDistance = distance * expandProgress
+            val riseAmount = progress * 60f // Rise upward
+            val x = centerX + cos(angle) * currentDistance
+            val y = centerY + sin(angle) * currentDistance - riseAmount
+            
+            val alpha = (1f - progress * 0.8f).coerceIn(0f, 0.8f)
+            val radius = (8f + progress * 4f) * (1f - progress * 0.3f)
+            
+            // Draw fuzzy cloud particle
+            drawCircle(
+                color = color.copy(alpha = alpha * 0.5f),
+                radius = radius * 1.5f,
+                center = Offset(x, y)
+            )
+            drawCircle(
+                color = color.copy(alpha = alpha),
+                radius = radius,
+                center = Offset(x, y)
+            )
+        }
+        
+        // Draw flies buzzing around
+        if (progress < 0.8f) {
+            flyParticles.forEach { (startAngle, radius) ->
+                val currentAngle = (startAngle + flyAngle) * (Math.PI / 180f).toFloat()
+                val flyX = centerX + cos(currentAngle) * radius * (1f - progress * 0.5f)
+                val flyY = centerY + sin(currentAngle) * radius * (1f - progress * 0.5f) - progress * 40f
+                
+                val alpha = (1f - progress * 1.2f).coerceIn(0f, 1f)
+                
+                // Fly body
+                drawCircle(
+                    color = Color.Black.copy(alpha = alpha),
+                    radius = 3f,
+                    center = Offset(flyX, flyY)
+                )
+            }
         }
     }
 }

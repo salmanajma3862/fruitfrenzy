@@ -255,6 +255,7 @@ data class ParticleEffect(
 enum class ParticleType {
     JUICE_SPLASH,    // When catching fruit
     EXPLOSION,       // When catching bomb
+    STINK_CLOUD,     // When catching rotten fruit
     SPARKLE,         // Combo sparkles
     FIREWORKS,       // Big combo milestones
     PERFECT          // Perfect catch indicator
