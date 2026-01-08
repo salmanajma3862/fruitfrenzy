@@ -3,6 +3,7 @@ package com.salmanajmal.fruitfrenzy.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.salmanajmal.fruitfrenzy.models.*
+import com.salmanajmal.fruitfrenzy.audio.SoundManager
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +17,9 @@ class GameViewModel : ViewModel() {
     
     private val _gameState = MutableStateFlow(GameState())
     val gameState: StateFlow<GameState> = _gameState.asStateFlow()
+    
+    // Audio
+    private val soundManager = SoundManager()
     
     private var gameLoopActive = false
     private val frameDelay = 16L // ~60 FPS
@@ -235,6 +239,12 @@ class GameViewModel : ViewModel() {
                         color = type.color
                     ))
                     
+                    // Play rapid pop sound
+                    // We randomise pitch slightly or just play pop here
+                    // Since magnet collects many at once, multiple overlapping pops might trigger
+                    // This is acceptable, creating a "chorus" effect
+                    soundManager.playPop()
+                    
                     // Add caught fruit for basket display
                     newCaughtFruits.add(CaughtFruit(emoji = type.emoji))
                     
@@ -264,6 +274,8 @@ class GameViewModel : ViewModel() {
                         text = "+$points 🧲",
                         color = androidx.compose.ui.graphics.Color(0xFFFFD700)
                     ))
+                    
+                    soundManager.playPop()
                     
                     newParticles.add(ParticleEffect(
                         x = obj.x,
@@ -422,12 +434,22 @@ class GameViewModel : ViewModel() {
                 // Combo milestone effects
                 if (newCombo == 10) {
                     particles.add(ParticleEffect(
-                        x = 0.5f,
-                        y = 0.5f,
+                        x = obj.x,
+                        y = obj.y,
                         type = ParticleType.FIREWORKS,
-                        color = type.color,
+                        color = androidx.compose.ui.graphics.Color(0xFFFFD700),
                         duration = 1000L
                     ))
+                    
+                    // Play special sound for combo 10
+                    soundManager.playPerfect()
+                }
+                
+                // Play catch sound
+                if (isPerfect) {
+                    soundManager.playPerfect()
+                } else {
+                    soundManager.playPop()
                 }
                 
                 // Add milestone celebration particle
@@ -475,6 +497,13 @@ class GameViewModel : ViewModel() {
                         )
                     }
                     
+                    // Play bomb/damage sound
+                    if (newLives <= 0) {
+                        soundManager.playGameOver()
+                    } else {
+                        soundManager.playBomb()
+                    }
+                    
                     particles.add(ParticleEffect(
                         x = obj.x,
                         y = obj.y,
@@ -519,6 +548,8 @@ class GameViewModel : ViewModel() {
                         )
                     }
                     
+                    if (newLives <= 0) soundManager.playGameOver() else soundManager.playRotten()
+                    
                     // Add stink cloud particle effect
                     particles.add(ParticleEffect(
                         x = obj.x,
@@ -536,6 +567,7 @@ class GameViewModel : ViewModel() {
                     stunEndTime = currentTime + STUN_DURATION,
                     combo = 0
                 )
+                soundManager.playRotten() // Use rotten sound for bad effects
             }
             
             is FallingObject.Lightning -> {
@@ -544,6 +576,7 @@ class GameViewModel : ViewModel() {
                     controlsReversedEndTime = currentTime + REVERSE_DURATION,
                     combo = 0
                 )
+                soundManager.playRotten()
             }
             
             is FallingObject.PowerUp -> {
@@ -574,14 +607,17 @@ class GameViewModel : ViewModel() {
                     x = obj.x,
                     y = obj.y,
                     type = ParticleType.SPARKLE,
-                    color = type.color
+                    color = androidx.compose.ui.graphics.Color(0xFF4CAF50)
                 ))
+                
+                soundManager.playPowerUp()
             }
             
             is FallingObject.Heart -> {
                 newState = state.copy(
                     lives = minOf(state.maxLives, state.lives + 1)
                 )
+                soundManager.playPowerUp()
             }
             
             is FallingObject.Coin -> {
@@ -593,6 +629,7 @@ class GameViewModel : ViewModel() {
                     score = state.score + points,
                     combo = state.combo + 1
                 )
+                soundManager.playPop()
             }
         }
         
