@@ -2,8 +2,7 @@
 
 A fun and addictive fruit-catching game built with Kotlin and Jetpack Compose.
 
-<!-- Add your gameplay GIF here -->
-<!-- ![Gameplay Demo](screenshots/gameplay.gif) -->
+![Gameplay Demo](screenshots/gameplay.gif)
 
 ## ✨ Features
 
@@ -18,12 +17,10 @@ A fun and addictive fruit-catching game built with Kotlin and Jetpack Compose.
 
 ## 📱 Screenshots
 
-<!-- Add your screenshots in a screenshots/ folder -->
-<!-- 
 | Main Menu | Gameplay | Game Over |
 |-----------|----------|-----------|
-| ![Menu](screenshots/menu.png) | ![Game](screenshots/gameplay.png) | ![Over](screenshots/gameover.png) |
--->
+| ![Menu](screenshots/menu.jpeg) | ![Game](screenshots/gameplay.jpeg) | ![Over](screenshots/gameover.jpeg) |
+
 
 ## 🛠️ Tech Stack
 
