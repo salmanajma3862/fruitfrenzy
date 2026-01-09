@@ -60,7 +60,7 @@ sealed class FallingObject {
         override val points: Int = 0
         
         data object Magnet : PowerUp("🧲", Color(0xFF2196F3), 5000L)
-        data object Shield : PowerUp("🛡️", Color(0xFF00BCD4), 8000L)
+        data object Shield : PowerUp("🛡", Color(0xFF00BCD4), 8000L)
         data object SlowMo : PowerUp("🎯", Color(0xFF3F51B5), 4000L)
         data object SizeUp : PowerUp("🔄", Color(0xFF9C27B0), 6000L)
         data object ScoreBoost : PowerUp("✨", Color(0xFFFFD700), 10000L)

@@ -146,7 +146,7 @@ data class GameState(
     
     // Basket state
     val basketPosition: Float = 0.5f, // 0-1 normalized horizontal position
-    val basketWidth: Float = 0.15f,   // 15% of screen width default
+    val basketWidth: Float = 0.22f,   // 22% of screen width default
     
     // Falling objects
     val fallingObjects: List<FallingObjectInstance> = emptyList(),
@@ -201,9 +201,9 @@ data class GameState(
         }
     
     val isShieldActive: Boolean
-        get() = activePowerUp?.type == PowerUpType.SHIELD && 
-                !(activePowerUp.shieldUsed) && 
-                !activePowerUp.isExpired
+        get() = activePowerUp?.let { 
+            it.type == PowerUpType.SHIELD && !it.shieldUsed && !it.isExpired 
+        } ?: false
     
     val isMagnetActive: Boolean
         get() = activePowerUp?.type == PowerUpType.MAGNET && !activePowerUp.isExpired

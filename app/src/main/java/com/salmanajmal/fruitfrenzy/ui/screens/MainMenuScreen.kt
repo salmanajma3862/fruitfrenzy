@@ -312,7 +312,7 @@ fun HowToPlayScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 InstructionRow("🧲", "Magnet - attracts fruits")
-                InstructionRow("🛡️", "Shield - blocks 1 bad item")
+                InstructionRow("🛡", "Shield - blocks 1 bad item")
                 InstructionRow("🎯", "Slow-Mo - 50% speed")
                 InstructionRow("✨", "Score Boost - 2x points")
             }

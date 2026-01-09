@@ -581,11 +581,11 @@ class GameViewModel : ViewModel() {
             
             is FallingObject.PowerUp -> {
                 val powerUpType = when (type) {
-                    FallingObject.PowerUp.Magnet -> PowerUpType.MAGNET
-                    FallingObject.PowerUp.Shield -> PowerUpType.SHIELD
-                    FallingObject.PowerUp.SlowMo -> PowerUpType.SLOW_MO
-                    FallingObject.PowerUp.SizeUp -> PowerUpType.SIZE_UP
-                    FallingObject.PowerUp.ScoreBoost -> PowerUpType.SCORE_BOOST
+                    is FallingObject.PowerUp.Magnet -> PowerUpType.MAGNET
+                    is FallingObject.PowerUp.Shield -> PowerUpType.SHIELD
+                    is FallingObject.PowerUp.SlowMo -> PowerUpType.SLOW_MO
+                    is FallingObject.PowerUp.SizeUp -> PowerUpType.SIZE_UP
+                    is FallingObject.PowerUp.ScoreBoost -> PowerUpType.SCORE_BOOST
                 }
                 
                 newState = state.copy(

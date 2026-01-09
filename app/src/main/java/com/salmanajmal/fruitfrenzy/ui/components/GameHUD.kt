@@ -411,7 +411,7 @@ private fun PowerUpIndicator(
 ) {
     val emoji = when (type) {
         PowerUpType.MAGNET -> "🧲"
-        PowerUpType.SHIELD -> "🛡️"
+        PowerUpType.SHIELD -> "🛡"
         PowerUpType.SLOW_MO -> "🎯"
         PowerUpType.SIZE_UP -> "🔄"
         PowerUpType.SCORE_BOOST -> "✨"

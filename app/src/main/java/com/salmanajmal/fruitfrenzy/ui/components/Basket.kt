@@ -139,9 +139,10 @@ fun Basket(
                 if (gameState.isShieldActive) {
                     Box(
                         modifier = Modifier
-                            .fillMaxSize()
-                            .offset(y = (-8).dp)
-                            .padding(horizontal = (-8).dp)
+                            .fillMaxWidth()
+                            .fillMaxHeight()
+                            .offset(x = (-8).dp, y = (-8).dp)
+                            .width(basketWidthDp + 16.dp)
                             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                             .background(
                                 Color(0xFF00BCD4).copy(alpha = 0.3f * shieldGlow)
